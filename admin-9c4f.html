@@ -244,29 +244,6 @@ input:focus,select:focus{border-color:rgba(226,186,92,.5)}
     $('token-card').hidden=true;msg($('tok-msg'),'');refresh();
   });
 
-  $('pick').addEventListener('click',function(){});
-  $('file').addEventListener('change',function(){
-    var f=$('file').files[0];
-    pending=null;
-    if(!f){$('pick-txt').textContent='اضغط واختار صورة من موبايلك';return}
-    var pick=$('pick');
-    pick.classList.add('has');
-    $('pick-txt').textContent='بنجهّز الصورة…';
-    var img=new Image();
-    img.onload=function(){
-      var max=1100,w=img.naturalWidth,h=img.naturalHeight;
-      if(Math.max(w,h)>max){var s=max/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s)}
-      var c=document.createElement('canvas');c.width=w;c.height=h;
-      c.getContext('2d').drawImage(img,0,0,w,h);
-      pending=c.toDataURL('image/jpeg',0.8);
-      pick.innerHTML='';
-      var prev=new Image();prev.src=pending;pick.appendChild(prev);
-      var hint=document.createElement('div');hint.style.marginTop='8px';hint.textContent='تمام — '+Math.round(pending.length*0.75/1024)+' كيلوبايت';pick.appendChild(hint);
-    };
-    img.onerror=function(){$('pick-txt').textContent='الصورة مش واضحة، جرّب صورة تانية'};
-    img.src=URL.createObjectURL(f);
-  });
-
   $('publish').addEventListener('click',function(){
     if(busy)return;
     if(!tok){msg($('up-msg'),'لازم تحط التوكن الأول.','bad');return}
@@ -284,12 +261,7 @@ input:focus,select:focus{border-color:rgba(226,186,92,.5)}
       return save('Add design: '+t);
     }).then(function(){
       msg($('up-msg'),'اتنشر ✓ — استنى دقيقة وهتلاقيه على الموقع','ok');
-      $('title').value='';
-      $('file').value='';
-      pending=null;
-      var pick=$('pick');pick.classList.remove('has');
-      pick.innerHTML='<input type="file" id="file" accept="image/*"><span id="pick-txt">اضغط واختار صورة من موبايلك</span>';
-      bindFile();
+      resetPicker();
       render();
     }).catch(function(e){
       msg($('up-msg'),errText(e),'bad');
@@ -297,11 +269,24 @@ input:focus,select:focus{border-color:rgba(226,186,92,.5)}
     }).then(function(){busy=false;$('publish').disabled=false});
   });
 
+  function resetPicker(){
+    pending=null;
+    var t=$('title'); if(t)t.value='';
+    var pick=$('pick');
+    pick.querySelectorAll('.prev,.hint').forEach(function(n){n.remove()});
+    pick.classList.remove('has');
+    var fi=$('file'); if(fi){fi.value='';fi.style.display=''}
+    var pt=$('pick-txt'); if(pt){pt.style.display='';pt.textContent='اضغط واختار صورة من موبايلك'}
+  }
   function bindFile(){
-    $('file').addEventListener('change',function(){
-      var f=$('file').files[0];pending=null;
-      if(!f)return;
-      var pick=$('pick');pick.classList.add('has');$('pick-txt').textContent='بنجهّز الصورة…';
+    var inp=$('file');
+    if(!inp)return;
+    inp.addEventListener('change',function(){
+      var f=inp.files[0];pending=null;
+      var pick=$('pick'),pt=$('pick-txt');
+      if(!f){if(pt)pt.textContent='اضغط واختار صورة من موبايلك';return}
+      pick.classList.add('has');
+      if(pt)pt.textContent='بنجهّز الصورة…';
       var img=new Image();
       img.onload=function(){
         var max=1100,w=img.naturalWidth,h=img.naturalHeight;
@@ -309,14 +294,18 @@ input:focus,select:focus{border-color:rgba(226,186,92,.5)}
         var c=document.createElement('canvas');c.width=w;c.height=h;
         c.getContext('2d').drawImage(img,0,0,w,h);
         pending=c.toDataURL('image/jpeg',0.8);
-        pick.innerHTML='';
-        var prev=new Image();prev.src=pending;pick.appendChild(prev);
-        var hint=document.createElement('div');hint.style.marginTop='8px';hint.textContent='تمام — '+Math.round(pending.length*0.75/1024)+' كيلوبايت';pick.appendChild(hint);
+        pick.querySelectorAll('.prev,.hint').forEach(function(n){n.remove()});
+        inp.style.display='none';
+        if(pt)pt.style.display='none';
+        var prev=new Image();prev.className='prev';prev.src=pending;pick.appendChild(prev);
+        var hint=document.createElement('div');hint.className='hint';hint.style.marginTop='8px';hint.textContent='تمام — '+Math.round(pending.length*0.75/1024)+' كيلوبايت';pick.appendChild(hint);
       };
+      img.onerror=function(){if(pt)pt.textContent='الصورة مش واضحة، جرّب صورة تانية'};
       img.src=URL.createObjectURL(f);
     });
   }
 
+  bindFile();
   start();
 })();
 </script>
