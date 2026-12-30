@@ -183,7 +183,7 @@ input:focus,select:focus{border-color:rgba(226,186,92,.5)}
   }
   function errText(e){
     var m=(e&&e.message)?String(e.message):'';
-    if(m==='TOKEN')return 'التوكن غلط أو منتهي أو مش عنده صلاحية Contents: Read and write — اعمل توكن جديد والصقه.';
+    if(m==='TOKEN')return 'التوكن غلط أو منتهي، أو مش عنده صلاحية الكتابة على المحتوى — اعمل توكن جديد والصقه.';
     if(m==='NET')return 'مش قادر أوصل لجيت هب — اتأكد من النت وجرب تاني.';
     if(m==='JSON')return 'رد غريب من جيت هب — جرب تاني.';
     if(/non ISO-8859-1|code point/i.test(m))return 'التوكن فيه حروف مش إنجليزي — انسخه من جديد من GitHub.';
@@ -213,7 +213,7 @@ input:focus,select:focus{border-color:rgba(226,186,92,.5)}
 
   function refresh(){
     msg($('list-msg'),'جارٍ التحميل…');
-    load().then(function(){msg($('list-msg'),'');render()}).catch(function(e){msg($('list-msg'),errText(e),'bad')});
+    load().then(function(){msg($('list-msg'),'');render()}).catch(function(e){msg($('list-msg'),errText(e),'bad');$('list').innerHTML='<div class="empty">مش قادر أجيب الليستة.</div>'});
   }
 
   function remove(it){
