@@ -30,10 +30,10 @@
     });
   }
   watch();
-  /* safety net: if the observer never fires (headless, odd browsers), show everything */
   setTimeout(function () {
-    document.querySelectorAll('.rv:not(.in)').forEach(function (n) { n.classList.add('in'); });
-  }, 1400);
+    var nodes = document.querySelectorAll('.rv:not(.in)');
+    Array.prototype.forEach.call(nodes, function (n) { n.classList.add('in'); });
+  }, 2600);
 
   /* ---------- toast ---------- */
   var toastEl = document.getElementById('toast');
@@ -118,10 +118,12 @@
 
   /* ---------- gallery ---------- */
   var galEl = document.getElementById('gal');
+  var emptyEl = document.getElementById('gal-empty');
   var lb = document.getElementById('lb');
   var lbCv = document.getElementById('lb-cv');
   var lbCap = document.getElementById('lb-cap');
   var lbClose = document.getElementById('lb-close');
+  var chips = document.querySelectorAll('.fchip');
 
   function openLb(item) {
     lbCap.textContent = item.m ? item.t + ' — ' + item.m : item.t;
@@ -143,15 +145,35 @@
     if (e.key === 'Escape' && lb && !lb.hidden) closeLb();
   });
 
-  function buildGallery() {
+  function applyFilter(cat) {
     if (!galEl) return;
-    var items = window.GALLERY;
-    if (!items || !items.length) {
-      setTimeout(buildGallery, 80);
+    var tiles = galEl.querySelectorAll('.tile');
+    for (var i = 0; i < tiles.length; i++) {
+      tiles[i].hidden = !(cat === 'all' || tiles[i].getAttribute('data-cat') === cat);
+    }
+    watch(galEl);
+  }
+  Array.prototype.forEach.call(chips, function (c) {
+    c.addEventListener('click', function () {
+      Array.prototype.forEach.call(chips, function (x) { x.classList.remove('on'); });
+      c.classList.add('on');
+      applyFilter(c.getAttribute('data-cat'));
+    });
+  });
+
+  function buildGallery(items) {
+    if (!galEl) return;
+    galEl.innerHTML = '';
+    if (!items.length) {
+      if (emptyEl) emptyEl.hidden = false;
+      Array.prototype.forEach.call(chips, function (c) { if (c.getAttribute('data-cat') !== 'all') c.hidden = true; });
       return;
     }
+    if (emptyEl) emptyEl.hidden = true;
+    var present = {};
     var frag = document.createDocumentFragment();
     items.forEach(function (item) {
+      present[item.c] = true;
       var fig = document.createElement('figure');
       fig.className = 'tile rv';
       fig.setAttribute('role', 'button');
@@ -181,8 +203,7 @@
 
       frag.appendChild(fig);
 
-      if (window.__EAGER) { paint(cv, item.src); }
-      else if ('IntersectionObserver' in window) {
+      if ('IntersectionObserver' in window) {
         var gio = new IntersectionObserver(function (entries) {
           entries.forEach(function (en) {
             if (en.isIntersecting) { paint(cv, item.src); gio.unobserve(en.target); }
@@ -195,25 +216,20 @@
       }
     });
     galEl.appendChild(frag);
-    watch(galEl);
-  }
-  /* ---------- filters ---------- */
-  var chips = document.querySelectorAll('.fchip');
-  function applyFilter(cat) {
-    if (!galEl) return;
-    var tiles = galEl.querySelectorAll('.tile');
-    for (var i = 0; i < tiles.length; i++) {
-      tiles[i].hidden = !(cat === 'all' || tiles[i].getAttribute('data-cat') === cat);
-    }
-    watch(galEl);
-  }
-  Array.prototype.forEach.call(chips, function (c) {
-    c.addEventListener('click', function () {
-      Array.prototype.forEach.call(chips, function (x) { x.classList.remove('on'); });
-      c.classList.add('on');
-      applyFilter(c.getAttribute('data-cat'));
+    Array.prototype.forEach.call(chips, function (c) {
+      var cat = c.getAttribute('data-cat');
+      c.hidden = !(cat === 'all' || present[cat]);
     });
-  });
+    watch(galEl);
+  }
 
-  buildGallery();
+  fetch('designs.json?v=8', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var items = ((d && d.items) || []).map(function (it) {
+        return { t: it.t || '', m: it.m || '', c: it.s || '', src: it.f || '' };
+      }).filter(function (it) { return it.src; });
+      buildGallery(items);
+    })
+    .catch(function () { buildGallery([]); });
 })();
