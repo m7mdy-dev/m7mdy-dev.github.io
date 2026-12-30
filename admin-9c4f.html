@@ -141,14 +141,32 @@ input:focus,select:focus{border-color:rgba(226,186,92,.5)}
   });
 
   /* ---------- github ---------- */
+  /* التوكن لازم يبقى ASCII: أي حرف عربي أو رمز غريب بيكسر الـheader */
+  function prepToken(raw){
+    var v=String(raw==null?'':raw).replace(/[\u200B-\u200D\u2060\uFEFF]/g,'').replace(/[\u0000-\u001F\u007F]/g,'');
+    v=v.trim();
+    if(/[^\x21-\x7E]/.test(v))return {err:'التوكن فيه حروف مش إنجليزي — انسخه من جديد من GitHub.'};
+    if(!/^(github_pat_|ghp_|gho_|ghu_|ghs_|ghr_)/.test(v))return {err:'شكل التوكن مش صح — لازم يبدأ بـ github_pat_ أو ghp_.'};
+    if(v.length<20)return {err:'التوكن قصير — انسخه كامل من GitHub.'};
+    return {value:v};
+  }
+
   function gh(method,body){
-    var opt={method:method,headers:{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json'}};
-    if(body){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body)}
-    return fetch(API+(method==='GET'?'?ref='+BRANCH:''),opt).then(function(r){
-      if(r.status===401||r.status===403)throw new Error('TOKEN');
-      if(r.status===404)return null;
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      return r.json();
+    return new Promise(function(resolve,reject){
+      var url=API+(method==='GET'?'?ref='+BRANCH:'');
+      var opt;
+      try{
+        opt={method:method,headers:{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json'}};
+        if(body){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body)}
+      }catch(e){reject(new Error('TOKEN'));return}
+      var p;
+      try{p=fetch(url,opt)}catch(e){reject(new Error('TOKEN'));return}
+      p.then(function(r){
+        if(r.status===401||r.status===403)return reject(new Error('TOKEN'));
+        if(r.status===404)return resolve(null);
+        if(!r.ok)return reject(new Error('HTTP '+r.status));
+        return r.json().then(resolve,function(){reject(new Error('JSON'))});
+      },function(){reject(new Error('NET'))});
     });
   }
   function load(){
@@ -164,8 +182,13 @@ input:focus,select:focus{border-color:rgba(226,186,92,.5)}
     return gh('PUT',body).then(function(d){if(d&&d.content)sha=d.content.sha});
   }
   function errText(e){
-    if(e&&e.message==='TOKEN')return 'التوكن مش مظبوط أو مش عنده صلاحية الكتابة.';
-    return 'حصلت مشكلة: '+(e&&e.message?e.message:'حاول تاني');
+    var m=(e&&e.message)?String(e.message):'';
+    if(m==='TOKEN')return 'التوكن غلط أو منتهي أو مش عنده صلاحية Contents: Read and write — اعمل توكن جديد والصقه.';
+    if(m==='NET')return 'مش قادر أوصل لجيت هب — اتأكد من النت وجرب تاني.';
+    if(m==='JSON')return 'رد غريب من جيت هب — جرب تاني.';
+    if(/non ISO-8859-1|code point/i.test(m))return 'التوكن فيه حروف مش إنجليزي — انسخه من جديد من GitHub.';
+    if(/^HTTP /.test(m))return 'جيت هب رفض الطلب ('+m.replace('HTTP ','')+') — جرب تاني.';
+    return 'حصلت مشكلة، جرب تاني.';
   }
 
   /* ---------- ui ---------- */
@@ -205,7 +228,9 @@ input:focus,select:focus{border-color:rgba(226,186,92,.5)}
   }
 
   function initApp(){
-    tok=localStorage.getItem(K.tok)||'';
+    var saved=prepToken(localStorage.getItem(K.tok)||'');
+    tok=saved.value||'';
+    if(!tok&&localStorage.getItem(K.tok))localStorage.removeItem(K.tok);
     $('token-card').hidden=!!tok;
     var sel=$('section');sel.innerHTML='';
     SECTIONS.forEach(function(s){var o=document.createElement('option');o.value=s[0];o.textContent=s[1];sel.appendChild(o)});
@@ -213,9 +238,9 @@ input:focus,select:focus{border-color:rgba(226,186,92,.5)}
   }
 
   $('save-tok').addEventListener('click',function(){
-    var v=$('tok').value.trim();
-    if(v.length<20){msg($('tok-msg'),'ده مش شكله توكن صحيح','bad');return}
-    tok=v;localStorage.setItem(K.tok,tok);
+    var r=prepToken($('tok').value);
+    if(r.err){msg($('tok-msg'),r.err,'bad');return}
+    tok=r.value;localStorage.setItem(K.tok,tok);
     $('token-card').hidden=true;msg($('tok-msg'),'');refresh();
   });
 
@@ -252,7 +277,9 @@ input:focus,select:focus{border-color:rgba(226,186,92,.5)}
     $('publish').disabled=true;
     msg($('up-msg'),'بنرفع… استنى شوية');
     var item={t:t,s:$('section').value,f:pending,d:new Date().toISOString().slice(0,10)};
-    load().then(function(){
+    Promise.resolve().then(function(){
+      return load();
+    }).then(function(){
       items.push(item);
       return save('Add design: '+t);
     }).then(function(){
