@@ -149,11 +149,13 @@ section{position:relative;z-index:1}
 .tile:hover canvas{transform:scale(1.04)}
 .tile .shield{position:absolute;inset:0;background:transparent;pointer-events:auto}
 .tile figcaption{
-  padding:12px 14px 14px;border-top:1px solid var(--line-2);pointer-events:none;
-  display:flex;flex-direction:column;gap:1px;background:linear-gradient(180deg,#0C141F,#0A111A);
+  padding:11px 13px 13px;border-top:1px solid var(--line-2);pointer-events:none;
+  display:flex;flex-direction:column;gap:2px;background:linear-gradient(180deg,#0C141F,#0A111A);
+  height:76px;overflow:hidden;
 }
-.tile .t{font-family:"Reem Kufi",sans-serif;font-size:14.5px;color:#fff}
-.tile .m{font-size:11.5px;color:var(--dim)}
+.tile .t{font-family:"Reem Kufi",sans-serif;font-size:14px;line-height:1.35;color:#fff;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .m{font-size:11.5px;line-height:1.4;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile.is-empty{display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px}
 
 .gal-note{margin-top:18px;font-size:13px;color:var(--dim);display:flex;align-items:center;gap:8px}
@@ -268,9 +270,9 @@ section{position:relative;z-index:1}
   .chip{font-size:10.5px;padding:3px 8px}
   .srv,.steps{grid-template-columns:1fr}
   .tile figcaption{padding:9px 10px 11px}
-  .tile .t{font-size:12.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tile .t{font-size:12.5px;line-height:1.4}
   .tile .m{display:none}
-  .tile figcaption{min-height:52px}
+  .tile figcaption{height:58px;padding:9px 10px 11px}
   .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px 20px;padding:0 18px 6px}
   .filters::-webkit-scrollbar{display:none}
   .fchip{flex:none}
